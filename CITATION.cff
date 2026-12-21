@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use zh-punct in academic or technical work, please cite this software using the metadata below."
+title: "zh-punct: 中文排版体检 CLI"
+type: software
+authors:
+  - name: "uppercrusteve"
+version: 0.1.1
+date-released: "2026-12-22"
+license: MIT
+repository-code: "https://github.com/uppercrusteve/zh-punct"
+keywords:
+  - chinese typography
+  - punctuation linter
+  - chinese punctuation
+  - cli
+  - markdown
+abstract: "Zero-dependency Python CLI that checks mechanically decidable Chinese punctuation and typography issues, masks code and URLs to reduce false positives, and auto-fixes only unambiguous rules."

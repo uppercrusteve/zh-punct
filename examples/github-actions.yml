@@ -1,0 +1,23 @@
+# 复制到 .github/workflows/zh-punct.yml；本文件在 examples/ 下不会自动运行。
+# 把最后一条命令里的路径换成你要检查的文件或目录。
+name: zh-punct
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  zh-punct:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install zh-punct
+        run: python -m pip install --quiet "git+https://github.com/uppercrusteve/zh-punct@v0.1.1"
+      - name: Check Chinese punctuation
+        run: zh-punct README.md docs/ --format github

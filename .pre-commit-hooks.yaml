@@ -1,0 +1,6 @@
+- id: zh-punct
+  name: zh-punct
+  description: "中文排版体检：全半角混用、成对符号不闭合、重复标点、省略号与破折号写法"
+  entry: zh-punct
+  language: python
+  files: '\.(md|markdown|txt|rst|tex|org)$'

@@ -1,0 +1,7 @@
+# 复制到项目根目录的 .pre-commit-config.yaml；rev 请与 zh-punct 的 Release tag 对齐。
+# 需要自动修复时可在 hooks 条目下加 args: [--fix]。
+repos:
+  - repo: https://github.com/uppercrusteve/zh-punct
+    rev: v0.1.1
+    hooks:
+      - id: zh-punct
