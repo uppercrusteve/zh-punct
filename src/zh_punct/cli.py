@@ -14,8 +14,18 @@ from .rules import RULES, apply_fixes, check_text
 
 DEFAULT_EXTS = {".md", ".markdown", ".txt", ".rst", ".tex", ".org"}
 IGNORE_FILE = ".zhpunctignore"
-SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build",
-             ".pytest_cache", ".ruff_cache", ".mypy_cache"}
+SKIP_DIRS = {
+    ".git",
+    "node_modules",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "dist",
+    "build",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".mypy_cache",
+}
 
 
 class UsageError(Exception):
@@ -71,8 +81,7 @@ def ignored(path: Path, patterns: list[str], root: Path) -> bool:
     return False
 
 
-def iter_targets(paths: list[str], exts: set[str], patterns: list[str],
-                 root: Path) -> list[Path]:
+def iter_targets(paths: list[str], exts: set[str], patterns: list[str], root: Path) -> list[Path]:
     found: list[Path] = []
     for raw in paths:
         path = Path(raw)
@@ -109,16 +118,25 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("paths", nargs="*", help="要检查的文件或目录，用 - 读 stdin")
     parser.add_argument("--fix", action="store_true", help="落盘修复安全规则")
-    parser.add_argument("--rule", action="append", default=[], metavar="CODE=LEVEL",
-                        help="改规则严重度，可逗号分隔，可重复")
-    parser.add_argument("--format", default="text", choices=sorted(FORMATS),
-                        help="输出格式，默认 text")
-    parser.add_argument("--ignore", action="append", default=[], metavar="GLOB",
-                        help="忽略匹配的文件，可重复")
-    parser.add_argument("--ext", action="append", default=[], metavar=".md",
-                        help="目录递归时只收这些后缀，可重复")
-    parser.add_argument("--no-markdown", action="store_true",
-                        help="按纯文本处理：不跳过代码块与行内代码")
+    parser.add_argument(
+        "--rule",
+        action="append",
+        default=[],
+        metavar="CODE=LEVEL",
+        help="改规则严重度，可逗号分隔，可重复",
+    )
+    parser.add_argument(
+        "--format", default="text", choices=sorted(FORMATS), help="输出格式，默认 text"
+    )
+    parser.add_argument(
+        "--ignore", action="append", default=[], metavar="GLOB", help="忽略匹配的文件，可重复"
+    )
+    parser.add_argument(
+        "--ext", action="append", default=[], metavar=".md", help="目录递归时只收这些后缀，可重复"
+    )
+    parser.add_argument(
+        "--no-markdown", action="store_true", help="按纯文本处理：不跳过代码块与行内代码"
+    )
     parser.add_argument("--list-rules", action="store_true", help="列出全部规则后退出")
     parser.add_argument("--version", action="version", version=f"zh-punct {__version__}")
     return parser

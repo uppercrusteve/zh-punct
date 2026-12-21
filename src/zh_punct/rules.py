@@ -13,6 +13,7 @@ from .mask import CJK_CLASS, CJK_RE, SENTINEL, Masked, has_cjk
 
 CJK_ANY = CJK_RE
 
+
 @dataclass(frozen=True)
 class Rule:
     code: str
@@ -39,30 +40,37 @@ class Diagnostic:
 RULES: dict[str, Rule] = {
     rule.code: rule
     for rule in (
-        Rule("ZP001", "error", "中文里用半角标点", True,
-             "中文字间夹了半角 , ; : ? ! ( ) . ，应改用全角"),
-        Rule("ZP002", "warn", "纯英文语境里用全角标点", False,
-             "整行没有汉字，却用了全角标点"),
-        Rule("ZP003", "off", "中英文之间缺空格", True,
-             "汉字与拉丁字母、数字之间没有空格"),
-        Rule("ZP004", "error", "成对符号不闭合", False,
-             "引号、括号、书名号开合数量不等"),
-        Rule("ZP005", "error", "标点连续重复", True,
-             "中文标点连写，例如 ，， 或 ！！"),
-        Rule("ZP006", "warn", "省略号写法", True,
-             "用 ... 或 。。。 表示省略号，应写 ……"),
-        Rule("ZP007", "warn", "破折号写法", True,
-             "用 -- 表示破折号，应写 ——"),
-        Rule("ZP009", "warn", "标点落在行首", False,
-             "句读、收尾括号等出现在换行后的行首（避头尾）"),
-        Rule("ZP010", "off", "数字区间用半角波浪线", True,
-             "区间 1~2 应写 1～2"),
+        Rule(
+            "ZP001",
+            "error",
+            "中文里用半角标点",
+            True,
+            "中文字间夹了半角 , ; : ? ! ( ) . ，应改用全角",
+        ),
+        Rule("ZP002", "warn", "纯英文语境里用全角标点", False, "整行没有汉字，却用了全角标点"),
+        Rule("ZP003", "off", "中英文之间缺空格", True, "汉字与拉丁字母、数字之间没有空格"),
+        Rule("ZP004", "error", "成对符号不闭合", False, "引号、括号、书名号开合数量不等"),
+        Rule("ZP005", "error", "标点连续重复", True, "中文标点连写，例如 ，， 或 ！！"),
+        Rule("ZP006", "warn", "省略号写法", True, "用 ... 或 。。。 表示省略号，应写 ……"),
+        Rule("ZP007", "warn", "破折号写法", True, "用 -- 表示破折号，应写 ——"),
+        Rule(
+            "ZP009", "warn", "标点落在行首", False, "句读、收尾括号等出现在换行后的行首（避头尾）"
+        ),
+        Rule("ZP010", "off", "数字区间用半角波浪线", True, "区间 1~2 应写 1～2"),
     )
 }
 
 HALF_TO_FULL = {",": "，", ";": "；", ":": "：", "?": "？", "!": "！", "(": "（", ")": "）"}
-PAIRS = (("“", "”"), ("‘", "’"), ("（", "）"), ("「", "」"),
-         ("『", "』"), ("《", "》"), ("〈", "〉"), ("【", "】"))
+PAIRS = (
+    ("“", "”"),
+    ("‘", "’"),
+    ("（", "）"),
+    ("「", "」"),
+    ("『", "』"),
+    ("《", "》"),
+    ("〈", "〉"),
+    ("【", "】"),
+)
 ASCII_ALNUM = re.compile(r"[A-Za-z0-9]")
 ASCII_ONLY = re.compile(r"^[\x20-\x7e\u00b2\u00b3\u00b9\u2070-\u207f\u2080-\u2089]*$")
 # 参考文献行：作者之间用半角逗号是 GB/T 7714 的规定写法，不算错
@@ -78,9 +86,7 @@ LEAD_PUNCT = "，。、；：？！）」』”’…—"
 PUNCT_ONLY = re.compile(r"[\s，。；：？！（）“”‘’「」『』《》〈〉【】…—]+")
 # 单个西文词加一个句末中文标点（如 MIT。）：本来就这么写
 SINGLE_TOKEN = re.compile(r"^[!-~]+[。，]$")
-SPACE_GAP = re.compile(
-    f"([{CJK_CLASS}])([A-Za-z0-9])|([A-Za-z0-9])([{CJK_CLASS}])"
-)
+SPACE_GAP = re.compile(f"([{CJK_CLASS}])([A-Za-z0-9])|([A-Za-z0-9])([{CJK_CLASS}])")
 
 
 def _line_index(offset: int, starts: list[int]) -> int:
@@ -88,8 +94,8 @@ def _line_index(offset: int, starts: list[int]) -> int:
 
 
 def _ctx_has_cjk(line: str, index: int, span: int = 3) -> bool:
-    left = line[max(0, index - span):index]
-    right = line[index + 1:index + 1 + span]
+    left = line[max(0, index - span) : index]
+    right = line[index + 1 : index + 1 + span]
     return bool(CJK_RE.search(left) or CJK_RE.search(right))
 
 
@@ -97,10 +103,10 @@ def _paren_is_ascii(line: str, index: int) -> bool:
     char = line[index]
     if char == "(":
         close = line.find(")", index + 1)
-        return close != -1 and bool(ASCII_ONLY.match(line[index + 1:close]))
+        return close != -1 and bool(ASCII_ONLY.match(line[index + 1 : close]))
     if char == ")":
         open_at = line.rfind("(", 0, index)
-        return open_at != -1 and bool(ASCII_ONLY.match(line[open_at + 1:index]))
+        return open_at != -1 and bool(ASCII_ONLY.match(line[open_at + 1 : index]))
     return False
 
 
@@ -118,9 +124,17 @@ def _check_line_punct(masked: Masked, path: str, out: list[Diagnostic], level: s
                 continue
             if char == ".":
                 if CJK_ANY.match(prev or " ") and CJK_ANY.match(nxt or " "):
-                    out.append(Diagnostic(
-                        path, index + 1, col + 1, "ZP001", level,
-                        "中文句末用半角句点，应写 。", (start + col, start + col + 1, "。")))
+                    out.append(
+                        Diagnostic(
+                            path,
+                            index + 1,
+                            col + 1,
+                            "ZP001",
+                            level,
+                            "中文句末用半角句点，应写 。",
+                            (start + col, start + col + 1, "。"),
+                        )
+                    )
                 continue
             if char == "!" and nxt == "[":
                 continue
@@ -131,10 +145,17 @@ def _check_line_punct(masked: Masked, path: str, out: list[Diagnostic], level: s
             if not _ctx_has_cjk(line, col):
                 continue
             full = HALF_TO_FULL[char]
-            out.append(Diagnostic(
-                path, index + 1, col + 1, "ZP001", level,
-                f"中文里用了半角 {char}，应写 {full}",
-                (start + col, start + col + 1, full)))
+            out.append(
+                Diagnostic(
+                    path,
+                    index + 1,
+                    col + 1,
+                    "ZP001",
+                    level,
+                    f"中文里用了半角 {char}，应写 {full}",
+                    (start + col, start + col + 1, full),
+                )
+            )
 
 
 def _check_fullwidth(masked: Masked, path: str, out: list[Diagnostic], level: str) -> None:
@@ -147,8 +168,11 @@ def _check_fullwidth(masked: Masked, path: str, out: list[Diagnostic], level: st
             continue
         for col, char in enumerate(line):
             if char in "，。；：？！（）“”‘’「」《》":
-                out.append(Diagnostic(path, index + 1, col + 1, "ZP002", level,
-                                      f"整行没有汉字，却用了全角 {char}"))
+                out.append(
+                    Diagnostic(
+                        path, index + 1, col + 1, "ZP002", level, f"整行没有汉字，却用了全角 {char}"
+                    )
+                )
 
 
 def _check_spacing(masked: Masked, path: str, out: list[Diagnostic], level: str) -> None:
@@ -157,10 +181,19 @@ def _check_spacing(masked: Masked, path: str, out: list[Diagnostic], level: str)
             continue
         for match in SPACE_GAP.finditer(line):
             pos = match.start() + 1
-            if line[pos:pos + 1] == SENTINEL:
+            if line[pos : pos + 1] == SENTINEL:
                 continue
-            out.append(Diagnostic(path, index + 1, pos + 1, "ZP003", level,
-                                  "汉字与西文之间加一个空格", (start + pos, start + pos, " ")))
+            out.append(
+                Diagnostic(
+                    path,
+                    index + 1,
+                    pos + 1,
+                    "ZP003",
+                    level,
+                    "汉字与西文之间加一个空格",
+                    (start + pos, start + pos, " "),
+                )
+            )
 
 
 def _check_pairs(masked: Masked, path: str, out: list[Diagnostic], level: str) -> None:
@@ -175,13 +208,23 @@ def _check_pairs(masked: Masked, path: str, out: list[Diagnostic], level: str) -
                     stack.pop()
                 else:
                     line = _line_index(offset, starts)
-                    out.append(Diagnostic(path, line + 1, offset - starts[line] + 1,
-                                          "ZP004", level,
-                                          f"{closer} 多出来，前面没有对应的 {opener}"))
+                    out.append(
+                        Diagnostic(
+                            path,
+                            line + 1,
+                            offset - starts[line] + 1,
+                            "ZP004",
+                            level,
+                            f"{closer} 多出来，前面没有对应的 {opener}",
+                        )
+                    )
         for offset in stack[:5]:
             line = _line_index(offset, starts)
-            out.append(Diagnostic(path, line + 1, offset - starts[line] + 1,
-                                  "ZP004", level, f"{opener} 没有闭合"))
+            out.append(
+                Diagnostic(
+                    path, line + 1, offset - starts[line] + 1, "ZP004", level, f"{opener} 没有闭合"
+                )
+            )
 
 
 def _check_runs(masked: Masked, path: str, out: list[Diagnostic], level: str) -> None:
@@ -191,9 +234,17 @@ def _check_runs(masked: Masked, path: str, out: list[Diagnostic], level: str) ->
         if line in masked.disabled_lines:
             continue
         col = match.start() - starts[line] + 1
-        out.append(Diagnostic(path, line + 1, col, "ZP005", level,
-                              f"标点重复 {match.group(0)}",
-                              (match.start(), match.end(), match.group(1))))
+        out.append(
+            Diagnostic(
+                path,
+                line + 1,
+                col,
+                "ZP005",
+                level,
+                f"标点重复 {match.group(0)}",
+                (match.start(), match.end(), match.group(1)),
+            )
+        )
 
 
 def _check_ellipsis(masked: Masked, path: str, out: list[Diagnostic], level: str) -> None:
@@ -207,9 +258,17 @@ def _check_ellipsis(masked: Masked, path: str, out: list[Diagnostic], level: str
             if pattern is ELLIPSIS_RE and len(match.group(0)) != 1:
                 continue
             col = match.start() - starts[line] + 1
-            out.append(Diagnostic(path, line + 1, col, "ZP006", level,
-                                  f"省略号写成 {match.group(0)}，应为 ……",
-                                  (match.start(), match.end(), "……")))
+            out.append(
+                Diagnostic(
+                    path,
+                    line + 1,
+                    col,
+                    "ZP006",
+                    level,
+                    f"省略号写成 {match.group(0)}，应为 ……",
+                    (match.start(), match.end(), "……"),
+                )
+            )
 
 
 def _check_dash(masked: Masked, path: str, out: list[Diagnostic], level: str) -> None:
@@ -219,8 +278,17 @@ def _check_dash(masked: Masked, path: str, out: list[Diagnostic], level: str) ->
         if line in masked.disabled_lines or not has_cjk(masked.line(line)):
             continue
         col = match.start() - starts[line] + 1
-        out.append(Diagnostic(path, line + 1, col, "ZP007", level,
-                              "破折号写成 --，应为 ——", (match.start(), match.end(), "——")))
+        out.append(
+            Diagnostic(
+                path,
+                line + 1,
+                col,
+                "ZP007",
+                level,
+                "破折号写成 --，应为 ——",
+                (match.start(), match.end(), "——"),
+            )
+        )
 
 
 def _check_lead(masked: Masked, path: str, out: list[Diagnostic], level: str) -> None:
@@ -233,8 +301,7 @@ def _check_lead(masked: Masked, path: str, out: list[Diagnostic], level: str) ->
         if not masked.line(index - 1).strip() or not has_cjk(masked.line(index - 1)):
             continue
         col = len(line) - len(stripped)
-        out.append(Diagnostic(path, index + 1, col + 1, "ZP009", level,
-                              f"{stripped[0]} 落在行首"))
+        out.append(Diagnostic(path, index + 1, col + 1, "ZP009", level, f"{stripped[0]} 落在行首"))
 
 
 def _check_tilde(masked: Masked, path: str, out: list[Diagnostic], level: str) -> None:
@@ -244,8 +311,17 @@ def _check_tilde(masked: Masked, path: str, out: list[Diagnostic], level: str) -
         if line in masked.disabled_lines or not has_cjk(masked.line(line)):
             continue
         col = match.start() - starts[line] + 1
-        out.append(Diagnostic(path, line + 1, col, "ZP010", level,
-                              "数字区间用半角 ~，应为 ～", (match.start(), match.end(), "～")))
+        out.append(
+            Diagnostic(
+                path,
+                line + 1,
+                col,
+                "ZP010",
+                level,
+                "数字区间用半角 ~，应为 ～",
+                (match.start(), match.end(), "～"),
+            )
+        )
 
 
 CHECKS = (
@@ -261,8 +337,9 @@ CHECKS = (
 )
 
 
-def check_text(text: str, path: str, severities: dict[str, str] | None = None,
-               markdown: bool = True) -> tuple[list[Diagnostic], Masked]:
+def check_text(
+    text: str, path: str, severities: dict[str, str] | None = None, markdown: bool = True
+) -> tuple[list[Diagnostic], Masked]:
     from .mask import mask
 
     masked = mask(text, markdown=markdown)
@@ -280,8 +357,13 @@ def check_text(text: str, path: str, severities: dict[str, str] | None = None,
 def apply_fixes(text: str, diagnostics: list[Diagnostic], severities: dict[str, str]) -> str:
     """只落安全修复；区间重叠时保留靠前的一段。"""
     spans = sorted(
-        {d.fix for d in diagnostics if d.fix is not None
-         and RULES[d.code].fixable and severities.get(d.code, RULES[d.code].severity) != "off"},
+        {
+            d.fix
+            for d in diagnostics
+            if d.fix is not None
+            and RULES[d.code].fixable
+            and severities.get(d.code, RULES[d.code].severity) != "off"
+        },
         key=lambda span: (span[0], -(span[1] - span[0])),
     )
     chosen: list[tuple[int, int, str]] = []

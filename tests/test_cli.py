@@ -120,6 +120,7 @@ def test_list_rules_exit_zero(capsys):
 
 def test_stdin(capsys, monkeypatch):
     import io
+
     monkeypatch.setattr(sys, "stdin", io.StringIO("你好,世界\n"))
     assert main(["-"]) == 1
 
@@ -138,9 +139,15 @@ def test_module_entrypoint(tmp_path):
     path.write_text("你好,世界\n", encoding="utf-8")
     result = subprocess.run(
         [sys.executable, "-m", "zh_punct.cli", str(path)],
-        capture_output=True, text=True, encoding="utf-8", check=False,
-        env={"PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src"),
-             "PYTHONUTF8": "1", "PATH": ""},
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        env={
+            "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src"),
+            "PYTHONUTF8": "1",
+            "PATH": "",
+        },
     )
     assert result.returncode == 1
     assert "ZP001" in result.stdout
@@ -154,4 +161,5 @@ def test_example_fix_matches_expected(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     run(tmp_path, str(path), "--fix")
     assert path.read_text(encoding="utf-8") == (root / "examples/after.md").read_text(
-        encoding="utf-8")
+        encoding="utf-8"
+    )

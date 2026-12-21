@@ -16,9 +16,7 @@ CJK_RE = re.compile(f"[{CJK_CLASS}]")
 
 FENCE_RE = re.compile(r"^[ ]{0,3}(?P<fence>`{3,}|~{3,})(?P<info>.*)$")
 INLINE_CODE_RE = re.compile(r"(?P<tick>`+)(?P<body>[^\n]+?)(?P=tick)")
-URL_RE = re.compile(
-    r"(?:(?:https?|ftp)://|www\.)[^\s<>()（）]*[^\s<>()（）,.;:!?]"
-)
+URL_RE = re.compile(r"(?:(?:https?|ftp)://|www\.)[^\s<>()（）]*[^\s<>()（）,.;:!?]")
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 TAG_RE = re.compile(r"</?[A-Za-z][^<>\n]*>")
 COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
@@ -154,9 +152,12 @@ def mask(text: str, markdown: bool = True) -> Masked:
     for match in re.finditer(r"\\.", text):
         _blank(buf, match.start(), match.end())
 
-    masked_lines = ["".join(buf[start:start + len(content)]) for start, content in rows]
-    return Masked(text="".join(buf), rows=list(zip((r[0] for r in rows), masked_lines)),
-                  disabled_lines=disabled)
+    masked_lines = ["".join(buf[start : start + len(content)]) for start, content in rows]
+    return Masked(
+        text="".join(buf),
+        rows=list(zip((r[0] for r in rows), masked_lines)),
+        disabled_lines=disabled,
+    )
 
 
 def has_cjk(line: str) -> bool:
